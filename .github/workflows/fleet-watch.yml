@@ -1,0 +1,22 @@
+name: fleet-watch
+
+# The fleet healer: pings the site's self-healing endpoint every 5 minutes.
+# If a trial machine is ever lost, the endpoint rebuilds it from its branch
+# backup automatically. (Public repo: unlimited Actions minutes.)
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Heal the trial fleet
+        run: |
+          set -x
+          code=$(curl -sS -m 55 -o /tmp/heal.json -w '%{http_code}'             -H "Authorization: Bearer ${{ secrets.DLH_CRON_SECRET }}"             "https://hosting.deathlegion.site/api/cron/heal-nodes" || echo "err")
+          echo "heal-nodes -> HTTP $code"
+          cat /tmp/heal.json 2>/dev/null || true
